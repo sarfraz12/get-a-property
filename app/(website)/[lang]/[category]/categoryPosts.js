@@ -237,7 +237,7 @@ export default function CategoryPosts(props) {
       </p>
 
       {/* Grilla de tarjetas de post */}
-      <div className="mt-6 grid grid-cols-1 gap-x-12 gap-y-16 sm:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-8">
         {posts.map((post, index) => (
           <PostCard key={post._id} post={post} lang={lang} index={index} pathPrefix="all" />
         ))}

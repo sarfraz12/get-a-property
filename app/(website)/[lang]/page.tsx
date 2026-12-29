@@ -1,5 +1,5 @@
 import HomePage from "./home";
-import { getAllPosts, getLandingData, getPostById, getFeaturedCategories } from "@/lib/sanity/client";
+import { getAllPosts, getLandingData, getPostById, getFeaturedCategories, getAllCategoriesCount } from "@/lib/sanity/client";
 import { urlForOgImage } from "@/lib/sanity/image";
 import { getSiteKey } from "@/lib/siteContext";
 import { getSiteProfile } from "@/lib/siteConfig";
@@ -101,10 +101,13 @@ export default async function IndexPage(props: { params: Promise<{ lang: string 
   // Categorías elegidas a mano para la sección de categorías del
   // landing page (ver lib/sanity/schemas/category.js -> featured).
   const featuredCategories = await getFeaturedCategories(params.lang);
+  // Todas las categorías (con conteo) para la barra de navegación por
+  // categoría y los banners del home.
+  const allCategories = await getAllCategoriesCount(params.lang);
 
   return (
     <Suspense fallback={<Loading />}>
-      <HomePage posts={posts} landingData={data} post={post} featuredCategories={featuredCategories} lang={params.lang} />
+      <HomePage posts={posts} landingData={data} post={post} featuredCategories={featuredCategories} allCategories={allCategories} lang={params.lang} />
     </Suspense>
   );
 }

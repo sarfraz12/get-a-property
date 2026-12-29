@@ -9,7 +9,7 @@
 // píldora negra a la derecha.
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image, { type ImageProps } from "next/image";
 import { usePathname } from "next/navigation";
@@ -17,6 +17,8 @@ import { cx } from "@/utils/all";
 import { urlForImage } from "@/lib/sanity/image";
 import LangSwitcher from "../generalUse/lang-switcher";
 import SmartLink from "@/utils/smartLinks";
+import { MegaMenuDesktop, MegaMenuMobile } from "./MegaMenu";
+import { groupNavCategories, NAV_GROUP_ORDER, toNavCategories } from "@/lib/categoryNav";
 
 /* ------------------------------------------------------------------ */
 /*  Icons (inline, no icon package dependency)                        */
@@ -121,11 +123,33 @@ function useDismiss(onDismiss: () => void) {
 /*  Componente principal                                               */
 /* ------------------------------------------------------------------ */
 
-export default function Navbar({ lang, data, logo, logoalt, faviconLight, faviconDark, openGraphImage, title, shopLink, shopText }: any) {
+export default function Navbar({ lang, data, categories, logo, logoalt, faviconLight, faviconDark, openGraphImage, title, shopLink, shopText }: any) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isActive = (href: string) => pathname === `/${lang}${href}`;
+
+  // Mega menú de categorías (ver components/navigation/MegaMenu.tsx):
+  // se usa en el item de propiedades del menú (el que apunta a /all o
+  // se llama "Propiedades"/"Properties"; si no hay, el primer item con
+  // sub-links). Si todavía no hay categorías con "Tipo de categoría"
+  // asignado en Sanity, ese item sigue mostrando el dropdown chico.
+  const navCategories = useMemo(() => toNavCategories(categories, lang), [categories, lang]);
+  const categoryGroups = useMemo(() => groupNavCategories(navCategories), [navCategories]);
+  const hasCategoryGroups = NAV_GROUP_ORDER.some((k) => categoryGroups[k].length > 0);
+  const megaBanner =
+    navCategories.find((c) => c.featured && c.hasOwnImage) ||
+    navCategories.find((c) => c.hasOwnImage) ||
+    categoryGroups.propertyType[0] ||
+    navCategories[0] ||
+    null;
+  const megaIndex = useMemo(() => {
+    const items: any[] = data || [];
+    const byHref = items.findIndex((it) => it.children?.length > 0 && (it.href === "/all" || /propied|propert/i.test(it.label || "")));
+    if (byHref >= 0) return byHref;
+    return items.findIndex((it) => it.children?.length > 0);
+  }, [data]);
+  const megaActive = pathname?.startsWith(`/${lang}/`) && navCategories.some((c) => pathname.startsWith(c.href));
 
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? "hidden" : "";
@@ -204,7 +228,16 @@ export default function Navbar({ lang, data, logo, logoalt, faviconLight, favico
           {/* Menú de escritorio */}
           <div className="hidden flex-1 items-center justify-center gap-6 lg:flex xl:gap-9">
             {data.map((item: any, index: number) =>
-              item.children?.length > 0 ? (
+              index === megaIndex && hasCategoryGroups ? (
+                <MegaMenuDesktop
+                  key={index}
+                  item={item}
+                  lang={lang}
+                  groups={categoryGroups}
+                  banner={megaBanner}
+                  active={isActive(item.href) || megaActive}
+                />
+              ) : item.children?.length > 0 ? (
                 <DesktopDropdown key={index} item={item} lang={lang} isActive={isActive} />
               ) : (
                 <Link
@@ -251,10 +284,12 @@ export default function Navbar({ lang, data, logo, logoalt, faviconLight, favico
         className="grid overflow-hidden border-t border-black/10 bg-white transition-[grid-template-rows] duration-300 ease-in-out lg:hidden dark:border-white/10 dark:bg-black"
         style={{ gridTemplateRows: mobileOpen ? "1fr" : "0fr" }}
       >
-        <div className="min-h-0">
+        <div className="min-h-0 max-h-[calc(100dvh-5rem)] overflow-y-auto">
           <div className="space-y-1 px-6 pb-6 pt-4">
             {data.map((item: any, index: number) =>
-              item.children?.length > 0 ? (
+              index === megaIndex && hasCategoryGroups ? (
+                <MegaMenuMobile key={index} item={item} lang={lang} groups={categoryGroups} />
+              ) : item.children?.length > 0 ? (
                 <MobileDropdown key={index} item={item} lang={lang} />
               ) : (
                 <Link

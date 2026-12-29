@@ -86,7 +86,7 @@ export default function Search(props) {
             usuario: "todos los post list" con la misma armonía y
             estilo (precio/ubicación/puntos clave/categoría con color
             real), sea cual sea la página donde se listen posts. */}
-        <div className="grid gap-x-12 gap-y-16 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3 lg:gap-x-8">
           {data &&
             data.map((post, index) => (
               <PostCard key={post._id || index} post={post} index={index} lang={props.lang} pathPrefix="all" />

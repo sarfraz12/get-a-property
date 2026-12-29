@@ -5,7 +5,7 @@ import Footer from "@/components/navigation/footer";
 import { Backlink } from "@/components/navigation/backlink";
 import { Providers } from "./providers";
 import CookieNotice from "@/components/legal/CookieNotice";
-import { getSettings, getNavbarData, getFooterData, getLandingData, getAllLegalPages } from "@/lib/sanity/client";
+import { getSettings, getNavbarData, getFooterData, getLandingData, getAllLegalPages, getAllCategoriesCount } from "@/lib/sanity/client";
 import { getSiteKey } from "@/lib/siteContext";
 import { getSiteProfile } from "@/lib/siteConfig";
 import { urlForOgImage } from "@/lib/sanity/image";
@@ -206,6 +206,8 @@ export default async function RootLayout(
 
   const settings = await getSettings();
   const navData = await getNavbarData(params.lang);
+  // Categorías para el mega menú del navbar (components/navigation/MegaMenu.tsx).
+  const navCategories = await getAllCategoriesCount(params.lang);
   const footData = await getFooterData(params.lang);
   // Políticas/términos dinámicos creados desde Sanity (legalPage --
   // ver lib/sanity/schemas/legalPage.js). Se agregan al pie de página
@@ -294,7 +296,7 @@ export default async function RootLayout(
         <Analytics />
 
         <Providers>
-          <Navbar lang={params.lang} {...settings} data={navData}/>
+          <Navbar lang={params.lang} {...settings} data={navData} categories={navCategories}/>
           <Suspense fallback={<Loading />}>
             {children}
             <Backlink linkValue={settings.url} />

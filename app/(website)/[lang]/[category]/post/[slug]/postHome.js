@@ -487,7 +487,7 @@ export default function Post(props) {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 gap-x-12 gap-y-16 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3 lg:gap-x-8">
             {related.map((relatedPost, index) => (
               <PostCard key={relatedPost._id} post={relatedPost} lang={lang} index={index} pathPrefix="all" />
             ))}

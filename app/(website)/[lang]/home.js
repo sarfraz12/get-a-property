@@ -23,7 +23,8 @@ import AboutSection from "@/components/sections/AboutSection";
 import RecentPostsSection from "@/components/sections/RecentPostsSection";
 import TeamSection from "@/components/sections/TeamSection";
 import ContactCtaSection from "@/components/sections/ContactCtaSection";
-import CategoriesSection from "@/components/sections/CategoriesSection";
+import CategoryNavSection from "@/components/sections/CategoryNavSection";
+import CategoryBanners from "@/components/sections/CategoryBanners";
 import { buildCategoryGroupsFromPosts } from "@/lib/categoryFilters";
 
 import dynamic from "next/dynamic";
@@ -35,7 +36,7 @@ const Carousel = dynamic(() => import("@/components/generalUse/courosel"), { ssr
 const FormSlider = dynamic(() => import("@/components/sliders/formSlider"), { ssr: false });
 const TestimonialSection = dynamic(() => import("@/components/generalUse/testimonialSection"), { ssr: false });
 
-export default function Home({ posts, landingData, lang, post, featuredCategories }) {
+export default function Home({ posts, landingData, lang, post, featuredCategories, allCategories }) {
   const landing = landingData?.[0];
 
   // Post marcado como "producto principal" en Sanity
@@ -106,7 +107,13 @@ export default function Home({ posts, landingData, lang, post, featuredCategorie
       {/* ===== 01.2 - Categorías (justo debajo del hero) =====
           Ahora usa las categorías marcadas "featured" en Sanity (con
           su propia imagen), no las derivadas de los posts. */}
-      <CategoriesSection categories={featuredCategories} lang={lang} />
+      {/* Dic. 2026: la grilla de tarjetas cuadradas (CategoriesSection)
+          se reemplazó por (1) una barra de navegación rápida por tipo
+          de categoría y (2) banners grandes de las categorías. Los
+          banners respetan el "¿Destacar en el landing page?" de Sanity
+          (ver lib/categoryNav.ts -> pickBannerCategories). */}
+      <CategoryNavSection categories={allCategories} lang={lang} />
+      <CategoryBanners categories={allCategories?.length ? allCategories : featuredCategories} lang={lang} />
 
       {/* ===== 01.5 - About (título + stats + barra de palabras infinita) =====
           Todo el contenido viene de landingPage -> fieldset "aboutSection"
@@ -146,7 +153,7 @@ export default function Home({ posts, landingData, lang, post, featuredCategorie
 
       {/* ===== B.2 - Publicaciones recientes (grilla estilo "property card")
           Máximo 3 tarjetas en el landing page. ===== */}
-      <RecentPostsSection posts={posts} lang={lang} excludeId={mainPost?._id} limit={4} />
+      <RecentPostsSection posts={posts} lang={lang} excludeId={mainPost?._id} limit={6} />
 
       {/* ===== Post destacado por título ===== */}
       {post && <Featured pathPrefix="all" post={post} />}
