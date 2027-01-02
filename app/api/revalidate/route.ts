@@ -11,11 +11,11 @@
  * reflejaban solos.
  *
  * Ahora se usa `revalidateTag` (next/cache), la API de invalidación
- * bajo demanda del App Router. Cada función de lib/sanity/client.ts
- * etiqueta su fetch con el tipo de documento que consulta (ver los
- * comentarios ahí), así que revalidar un tag alcanza sin importar en
- * qué ruta/idioma/parámetro terminó cacheado ese fetch -- no hace
- * falta mantener a mano una lista de rutas por idioma como antes.
+ * bajo demanda del App Router. Todas las consultas de
+ * lib/sanity/client.ts comparten la etiqueta SANITY_TAG, así que
+ * cualquier cambio en el Studio refresca todo el sitio, en los dos
+ * idiomas y sin mantener una lista de tipos de documento (antes
+ * faltaba "legalPage", y las páginas legales no se enteraban del aviso).
  *
  * Setup del webhook en Sanity (sanity.io/manage -> API -> Webhooks),
  * sigue siendo el mismo que antes:
@@ -33,73 +33,9 @@
 import { revalidateTag } from "next/cache";
 import { parseBody } from "next-sanity/webhook";
 import { NextRequest, NextResponse } from "next/server";
+import { SANITY_TAG } from "@/lib/sanity/config";
 
 const secret = process.env.SANITY_REVALIDATE_SECRET;
-
-// Tipos de documento que no tienen slug propio (documentos "singleton"
-// -- uno solo por dataset). Ver lib/sanity/schemas/index.ts para la
-// lista completa de _type existentes.
-const SINGLETON_TAGS: Record<string, string> = {
-  settings: "settings",
-  navbarData: "navbarData",
-  footerData: "footerData",
-  aboutPage: "aboutPage",
-  contactPage: "contactPage",
-  searchPage: "searchPage",
-  landingPage: "landingPage",
-};
-
-// Determina qué tag(s) de cache (los mismos nombres usados en
-// lib/sanity/client.ts) hay que invalidar según el documento que
-// Sanity reporta como creado/editado/borrado. No depende del idioma:
-// un mismo documento alimenta las versiones "es" y "en" de cada
-// página, así que revalidar el tag ya cubre las dos.
-function tagsForDocument(body: any): string[] {
-  const type = body?._type;
-  const slug = body?.slug?.current;
-
-  if (type === "post") {
-    // Un post afecta: el listado de posts, su propia página, las
-    // categorías a las que pertenece (aparece en su listado) y el
-    // landing (sección de destacados).
-    const tags = ["post", "category", "landingPage"];
-    if (slug) tags.push(`post:${slug}`);
-    return tags;
-  }
-
-  if (type === "category") {
-    const tags = ["category", "post", "landingPage"];
-    if (slug) tags.push(`category:${slug}`);
-    return tags;
-  }
-
-  if (type === "author") {
-    const tags = ["author", "post"];
-    if (slug) tags.push(`author:${slug}`);
-    return tags;
-  }
-
-  if (type && SINGLETON_TAGS[type]) {
-    return [SINGLETON_TAGS[type]];
-  }
-
-  // _type desconocido o ausente (ej. documento nuevo todavía sin
-  // guardar del todo, o un tipo agregado a futuro en el Studio que
-  // todavía no se contempló acá arriba): se revalida todo como red de
-  // seguridad, en vez de no hacer nada.
-  return [
-    "post",
-    "category",
-    "author",
-    "settings",
-    "navbarData",
-    "footerData",
-    "aboutPage",
-    "contactPage",
-    "searchPage",
-    "landingPage",
-  ];
-}
 
 export async function POST(req: NextRequest) {
   try {
@@ -119,20 +55,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const tags = tagsForDocument(body);
-    // "max" es el perfil de cacheLife recomendado por Next 16 para
-    // revalidateTag cuando no se usa la nueva API "use cache" (nuestros
-    // fetches usan el `next: { revalidate, tags }` clasico) -- sin el
-    // segundo argumento sigue funcionando pero Next tira un warning de
-    // deprecación en cada llamada.
-    tags.forEach((tag) => revalidateTag(tag, "max"));
+    // `expire: 0` borra el dato viejo al instante. Con el perfil "max", el
+    // primer visitante después de un cambio todavía recibía la versión
+    // anterior mientras la nueva se generaba por detrás.
+    revalidateTag(SANITY_TAG, { expire: 0 });
 
     return NextResponse.json({
       revalidated: true,
       now: Date.now(),
       type: body?._type ?? null,
       slug: body?.slug?.current ?? null,
-      tags,
     });
   } catch (err: any) {
     console.error("Error revalidating", err);

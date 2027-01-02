@@ -1,4 +1,4 @@
-import { apiVersion, dataset, projectId, tokenId, useCdn } from "./config";
+import { apiVersion, dataset, projectId, tokenId, useCdn, SANITY_TAG } from "./config";
 import {
   idquery,
   postquery,
@@ -48,17 +48,17 @@ export const fetcher = async ([query, params]: any) => {
 // Tags de cache de Next.js para revalidación bajo demanda ------------
 //
 // app/api/revalidate/route.ts (webhook de Sanity) llama a
-// `revalidateTag(...)` con estos mismos nombres cuando cambia contenido
-// en el Studio, así que cada fetch de acá abajo se etiqueta con el/los
-// tag(s) que le corresponden según qué documento(s) usa. Esto evita
+// `revalidateTag(SANITY_TAG)` cuando cambia cualquier contenido en el
+// Studio. Todos los fetch llevan esa etiqueta común (la agrega
+// sanityFetch), además de la(s) de su tipo de documento. Esto evita
 // tener que mantener una lista de rutas a mano (como pasaba antes) y
 // automáticamente cubre "es" y "en" con un solo revalidateTag, porque
 // el tag no depende del idioma, solo del documento.
 //
-// El `revalidate: 60` es sólo un respaldo por si algún webhook no
-// llegara a dispararse (ej. mientras se configura por primera vez): en
-// el peor caso el contenido tarda hasta 60s en refrescarse solo, en
-// vez de quedar desactualizado hasta el próximo deploy.
+// El `revalidate: 3600` es sólo un respaldo por si algún webhook no
+// llegara: en el peor caso el contenido se refresca solo en una hora.
+// No conviene bajarlo mucho: el servidor ya no usa el CDN de Sanity
+// (ver useCdn en config.ts) y cada refresco cuenta en la cuota de la API.
 type SanityTag =
   | "post"
   | `post:${string}`
@@ -82,7 +82,7 @@ async function sanityFetch<T = any>(
   tags: SanityTag[] = []
 ): Promise<T | undefined> {
   if (!client) return undefined;
-  return client.fetch(query, params, { next: { revalidate: 60, tags } }) as Promise<T>;
+  return client.fetch(query, params, { next: { revalidate: 3600, tags: [SANITY_TAG, ...tags] } }) as Promise<T>;
 }
 
 export async function getAllPosts(lang: string) {

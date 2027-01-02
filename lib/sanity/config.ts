@@ -1,5 +1,10 @@
-export const useCdn = process.env.NODE_ENV === "production";
-// export const useCdn = false;
+// El CDN de Sanity puede tardar en reflejar un cambio. El servidor pide siempre el dato
+// vigente (Next.js ya lo guarda en caché); el CDN queda para el buscador del navegador.
+export const useCdn = typeof window !== "undefined";
+
+// Etiqueta de caché común a TODAS las consultas a Sanity. La usan lib/sanity/client.ts
+// (al pedir los datos) y app/api/revalidate/route.ts (al vaciarlos cuando algo cambia).
+export const SANITY_TAG = "sanity";
 
 /**
  * As this file is reused in several other files, try to keep it lean and small.
